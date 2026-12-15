@@ -1,6 +1,8 @@
 # PoseKaro
 
-PoseKaro is a mobile pose library and camera guide. It includes 63 built-in references and a private Favorites collection.
+PoseKaro is a mobile pose library and camera guide with 367 built-in outlines, 18 collections, 16 suggested settings, 9 visual styles and a private Favorites collection.
+
+The library includes 115 guides for women, 113 for men, 41 for kids, 73 for pairs and 25 for groups. Filter by collection, background, style and position. Background tags describe where to shoot. The artwork stays transparent over the live view. Search works in both the gallery and the camera picker.
 
 ## Use the app
 
@@ -11,7 +13,7 @@ PoseKaro is a mobile pose library and camera guide. It includes 63 built-in refe
 
 ## Privacy and limits
 
-Fit guide uses the bundled MediaPipe Pose Landmarker Lite model on the device. It estimates alignment once per tap. Imported photo overlays are temporary. Favorites are stored locally. There is no account sync between devices, browsers or installs.
+Fit guide uses the bundled MediaPipe Pose Landmarker Lite model on the device. It estimates alignment once per tap. Pairs, groups and outlines without reliable landmarks use two-point manual fitting. Imported photo overlays are temporary. Favorites are stored locally. There is no account sync between devices, browsers or installs.
 
 ## Run the web app and tests
 
@@ -55,7 +57,7 @@ The script generates a local preview key and writes `../outputs/PoseKaro.apk`. T
 ## Project structure
 
 * **web** contains the shared UI, the camera and Favorites in app.js, and the built-in guides.
-* **web/poses.js** stores metadata. Keep its IDs aligned with images in media.js and fit coordinates in app.js.
+* **web/poses.js** stores metadata. IDs 0 through 62 use artwork in media.js and fit coordinates in app.js. IDs 63 through 366 use transparent PNGs in guides.js and optional normalized face and shoulder coordinates in poses.js. Preserve row order to keep Favorites working. Display order is independent of IDs.
 * **web/NOTICES.txt** contains third-party notices for the bundled assets and model runtime.
 * **scripts/cache.js** refreshes the offline cache version after changes.
 * **android** and **ios** contain the platform projects.

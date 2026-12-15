@@ -165,3 +165,17 @@ nav .selected{font-weight:750}
 .card .cap b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .card .open{min-width:0}.picks button{min-width:0}
 @media(max-width:365px){.head:has(.tools button:nth-child(3)) .brand{font-size:1.32rem}}
+.total{font-size:.8em;font-variant-numeric:tabular-nums;color:#e7e5e0}
+@media(max-width:409px){.subjects .chip{padding-inline:13px}}
+.facet{border-bottom:1px solid #24211b18}
+.facet summary{min-height:56px;display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:650;list-style:none}
+.facet summary::-webkit-details-marker{display:none}
+.facet summary span{margin-left:auto;color:#66635f;font-weight:500;font-size:.92rem}
+.facet summary svg{width:18px}.facet[open] summary svg{transform:rotate(90deg)}
+.facet .chips{gap:8px;padding-bottom:18px}
+.facet .chip{padding:8px 14px}
+dialog:has(.facet){padding-top:12px;padding-bottom:var(--bt)}
+dialog:has(.facet)>.between{position:sticky;top:0;background:var(--paper);z-index:1}
+dialog:has(.facet)>.actions{margin-top:10px;padding-bottom:16px}
+.guideSearch{max-width:none;margin-bottom:16px;height:48px}
+.picks>p{grid-column:1/-1;text-align:center;padding:20px}

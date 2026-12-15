@@ -4,15 +4,32 @@ function navigation(){
  return `<nav aria-label="Main">${item('Explore','layout-grid')}<button data-a="camera" class="snap" aria-label="Camera">${icon('camera')}<span>Camera</span></button>${item('Favorites','heart')}</nav>`
 }
 const $=q=>document.querySelector(q),app=$('#app'),sheet=$('#sheet');
-const icon=name=>icons[name], photo=p=>images[p.id], find=id=>library.find(p=>p.id===+id);
+const icon=name=>icons[name], find=id=>entries[+id];
+// Reuse short image URLs across searches and the camera picker.
+const guideURLs=new Map();
+function photo(p){
+ if(!guideURLs.has(p.id)){
+  const bytes=Uint8Array.from(atob(images[p.id].split(',')[1]),c=>c.charCodeAt(0));
+  guideURLs.set(p.id,URL.createObjectURL(new Blob([bytes],{type:'image/png'})))
+ }
+ return guideURLs.get(p.id)
+}
 let saved=[],tab='Explore',who='All poses',query='',search=false,filters={},draft={},scroll=0,mode='home',mirror=false,current=library[0],deck=library,timeout;
 try{who=localStorage.getItem('posekaro.who')||localStorage.getItem('posefolk.who')||who;if(!['All poses','Women','Men','Kids','Pairs','Groups'].includes(who))who='All poses';saved=JSON.parse(localStorage.getItem('posekaro.saved')||localStorage.getItem('posefolk.saved')||'[]').filter(id=>Number.isSafeInteger(id)&&find(id))}catch{}
 function notify(msg){clearTimeout(timeout);$('#toast').textContent=msg;$('#toast').className='shown';timeout=setTimeout(()=>$('#toast').className='',2200)}
 function button(action,name,label,cls='round',extra=''){return `<button data-a="${action}" aria-label="${label}" title="${label}" class="${cls}" ${extra}>${icon(name)}</button>`}
 function fav(p){let on=saved.includes(p.id);return button('fav:'+p.id,'heart',(on?'Remove from Favorites · ':'Add to Favorites · ')+escapeText(p.title),'fav'+(on?' liked':''),'aria-pressed="'+on+'"')}
+const words=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+const keywords=entries.map(p=>words([
+ p.title,p.type,p.scene,p.style,p.position,p.alt,p.who,
+ {Kids:'child children kid',Men:'male man',Women:'female woman',Pairs:'pair duo',Groups:'group trio'}[p.who],
+ {Honeymoon:'couple vacation',Wedding:'couple bridal engagement',Work:'business professional corporate',Sports:'athletic fitness',Festive:'festival Indian',Dating:'profile portrait',Fitness:'workout active',Selfie:'phone'}[p.type],
+ p.position==='Seated'?'sitting sit':'',
+ ['Beach','Park','City','Garden','Mountains','Rooftop','Waterfront','Court'].includes(p.scene)?'outdoor':'indoor'
+].join(' ')));
+const matchesWords=(p,tokens)=>tokens.every(t=>keywords[p.id].some(word=>word.startsWith(t)));
 function match(p,f=filters){
- const terms=(p.title+" "+p.type+" "+' '+p.scene+' '+p.style+' '+p.position+' '+p.alt+' '+p.who+' '+({Kids:'child children kid',Men:'male',Women:'female',Pairs:'friends couple',Groups:'group friends family'})[p.who]+' '+(p.position==='Seated'?'sitting sit ':'')+(['Beach','Park','City'].includes(p.scene)?'outdoor':'indoor')).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
- return (who==='All poses'||who===p.who)&&Object.entries(f).every(([k,v])=>p[k]===v)&&query.toLowerCase().trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').split(/\s+/).every(t=>terms.split(/[\s,]+/).some(s=>s.startsWith(t)))
+ return (who==='All poses'||who===p.who)&&Object.entries(f).every(([k,v])=>p[k]===v)&&matchesWords(p,words(query))
 }
 function results(f=filters){return (tab==='Favorites'?saved.map(find).filter(Boolean):library).filter(p=>match(p,f))}
 function reset(){filters={};search=false;query='';who='All poses'}
@@ -30,17 +47,28 @@ function home(y=0){
 }
 function grid(){
  const list=results(),empty=tab==='Favorites'&&!saved.length;
+ const active=$('.subjects .on');
+ if(active)active.innerHTML=who+' <span class="total">'+list.length+'</span>';
  if(!list.length){$('#results').innerHTML=`<div class="empty">${icon(empty?'heart':'search')}<h2>${empty?'No favorites yet':'No matching poses'}</h2><p>${empty?'Tap the heart on a pose to keep it here for your next shoot.':'Try another background or a broader search.'}</p><button class="primary" data-a="${empty?'tab:Explore':'reset'}">${empty?'Explore poses':'Clear all filters'}</button></div>`;return}
  const cards=list.map(p=>`<article class="card" style="--tone:${tone(p)}">
-  <button class="open" data-a="open:${p.id}"><img src="${photo(p)}" alt="${escapeText(p.alt)}"><span class="cap"><b>${escapeText(p.title)}</b><small>${p.scene} · ${p.style}</small></span></button>${fav(p)}</article>`);
+  <button class="open" data-a="open:${p.id}"><img loading="lazy" decoding="async" src="${photo(p)}" alt="${escapeText(p.alt)}"><span class="cap"><b>${escapeText(p.title)}</b><small>${p.scene} · ${p.style}</small></span></button>${fav(p)}</article>`);
  $('#results').innerHTML='<div class="grid">'+cards.join('')+'</div>'
 }
+const facets=[['type','Collection'],['scene','Background'],['style','Style'],['position','Position']].map(([key,name])=>[key,name,[...new Set(entries.map(p=>p[key]))].sort()]);
 function filterSheet(){
  const count=results(draft).length;
+ const expanded=sheet.open?$('#sheet details[open]')?.dataset.key:'type';
+ const y=sheet.open?sheet.scrollTop:0;
  sheet.innerHTML=`<div class="between"><h2>Filters</h2>${button('close','x','Close filters')}</div>`+
- [['type','Collection',['Everyday','Portrait','Selfie','Couple','Friends','Fitness','Group']],['scene','Background',['Beach','City','Park','Studio','Home','Café','Gym']],['style','Style',['Candid','Editorial','Relaxed','Playful','Sporty']],['position','Position',['Standing','Seated','Moving','Low']]].map(([k,name,vals])=>`<section class="group"><b>${name}</b><div class="chips">${vals.map(v=>`<button class="chip ${draft[k]===v?'on':''}" aria-pressed="${draft[k]===v}" data-a="filter:${k}:${v}">${v}</button>`).join('')}</div></section>`).join('')+
+ facets.map(([k,name,vals])=>{
+  const rest={...draft};delete rest[k];
+  const available=new Set(results(rest).map(p=>p[k]));
+  return `<details name="filters" class="facet" data-key="${k}" ${expanded===k?'open':''}><summary>${name}<span>${draft[k]||'All'}</span>${icon('chevron-right')}</summary>
+   <div class="chips">${vals.map(v=>`<button class="chip ${draft[k]===v?'on':''}" aria-pressed="${draft[k]===v}" ${available.has(v)||draft[k]===v?'':'disabled'} data-a="filter:${k}:${v}">${v}</button>`).join('')}</div></details>`
+ }).join('')+
  `<div class="actions"><button class="pill" data-a="clear">Reset</button><button data-a="apply" class="primary" ${count?'':'disabled'}>${count?'Show '+count+(count===1?' pose':' poses'):'No matches'}</button></div>`;
- if(!sheet.open)sheet.showModal()
+ if(!sheet.open)sheet.showModal();
+ sheet.scrollTop=y
 }
 
 const tone=p=>['#f7dfd2','#e9e5f7','#f5e8c5','#e0eadf','#f4dbe0','#dcebf1'][(p.id+Math.floor(p.id/6))%6];
@@ -68,7 +96,7 @@ function back(){
  $('#toast').className='';
  if(sheet.open)sheet.close();else if(mode==='present')detail();else if(mode==='review')closeReview();else if(mode==='camera'&&aligning)endAlign();else if(mode==='camera'&&tuning)tune(false);else if(mode==='camera'&&originMode==='detail')detail();else if(mode!=='home')home(scroll);else if(search){search=false;query='';home()}else if(tab!=='Explore'){tab='Explore';reset();home()}else return false;return true
 }
-window.addEventListener('resize',()=>{if(mode==='home')grid();if(mode==='camera'){endAlign();frameLens()}});
+window.addEventListener('resize',()=>{if(mode==='camera'){endAlign();frameLens()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!sheet.open)back();if(!sheet.open&&['detail','present'].includes(mode)&&e.key.startsWith('Arrow'))changePose(e.key==='ArrowLeft'?-1:1)});
 sheet.onclick=e=>{if(e.target===sheet&&e.clientY<sheet.getBoundingClientRect().top)sheet.close()};
 
@@ -253,8 +281,14 @@ function chooseSheet(group='Current'){
  const list=group==='Current'?deck:group==='Favorites'?saved.map(find).filter(Boolean):group==='All'?library:library.filter(p=>p.who===group);
  endAlign();tune(false);cancelTimer();
  sheet.innerHTML=`<div class="between"><h2>Guides</h2>${button('close','x','Close')}</div><div class="types"><button data-a="normal">${icon("camera")} Normal</button><button data-a="import">${icon("image-plus")} Photo overlay</button></div><div class="rail">${groups.map(k=>`<button class="chip ${k===group?'on':''}" data-a="pickgroup:${k}">${k}</button>`).join('')}</div>
- <div class="picks">${list.map(p=>`<button aria-pressed="${current===p&&guideType==='Pose'}" data-a="pick:${p.id}" style="background:${tone(p)}"><img src="${photo(p)}" alt="">${escapeText(p.title)}</button>`).join('')||'<p>No poses here yet.</p>'}</div>`;
- sheet.activeList=list;if(!sheet.open)sheet.showModal();sheet.scrollTop=0;$('.rail .on')?.scrollIntoView({block:'nearest',inline:'nearest'})
+ <label class="search guideSearch">${icon('search')}<input type="search" aria-label="Search guides" placeholder="Search ${list.length} guides"></label><div class="picks"></div>`;
+ const render=()=>{
+  const terms=words($('.guideSearch input').value);
+  sheet.activeList=list.filter(p=>matchesWords(p,terms));
+  $('.picks').innerHTML=sheet.activeList.map(p=>`<button aria-pressed="${current===p&&guideType==='Pose'}" data-a="pick:${p.id}" style="background:${tone(p)}"><img loading="lazy" decoding="async" src="${photo(p)}" alt="">${escapeText(p.title)}</button>`).join('')||'<p>No matching poses.</p>'
+ };
+ $('.guideSearch input').oninput=render;
+ render();if(!sheet.open)sheet.showModal();sheet.scrollTop=0;$('.rail .on')?.scrollIntoView({block:'nearest',inline:'nearest'})
 }
 
 function problem(msg){
@@ -300,6 +334,8 @@ const marks=[
 [.50,.27,.52],[.49,.27,.52],[.50,.25,.50],[.53,.28,.48],[.48,.24,.48],[.53,.25,.51],
 null,null,null,null,null,null,null,null,null,
 [.58,.18,.28],[.5,.075,.19],[.59,.08,.18],[.63,.075,.18],[.46,.075,.18],[.51,.087,.22],[.63,.25,.33],[.39,.13,.28],[.51,.13,.22]];
+for(const pose of entries)if(pose.anchor)marks[pose.id]=pose.anchor;
+const isCloseUp=()=>['Portrait','Selfie','Dating'].includes(current.type);
 let detectorPromise;
 async function detector(){
  if(!detectorPromise)detectorPromise=(async()=>{
@@ -353,7 +389,7 @@ async function fit(){
  const face=points[0],x=face.x*w,y=face.y*h,shoulders=[points[11],points[12]].filter(ok);
  const feet=points.slice(27,33).filter(ok);
  let height;
- if(feet.length>=2&&current.type!=='Portrait'&&current.type!=='Selfie'&&Math.max(...feet.map(p=>p.y))-face.y>.18){
+ if(feet.length>=2&&!isCloseUp()&&Math.max(...feet.map(p=>p.y))-face.y>.18){
  height=(Math.max(...feet.map(p=>p.y))*h-y)/(.986-m[1])
  }else if(shoulders.length){
  const rise=shoulders.reduce((a,b)=>a+b.y,0)*h/shoulders.length-y;
@@ -377,11 +413,11 @@ function markPoint(e){
  const m=guideType==='Pose'&&marks[current.id];
  if(!pin){
  pin={x,y};const p=$('.point');p.style.left=x+'px';p.style.top=y+'px';p.hidden=false;
- frontNote(m?(current.type==='Portrait'||current.type==='Selfie'?'Tap at the shoulder line':'Tap the lowest point of the pose'):'Tap the bottom center of the subject');return
+ frontNote(m?(isCloseUp()?'Tap at the shoulder line':'Tap the lowest point of the pose'):'Tap the bottom center of the subject');return
  }
  const {gh}=bounds(),range=y-pin.y;
  if(range<18){frontNote('Tap lower, or cancel to start over');return}
- const near=current.type==='Portrait'||current.type==='Selfie';
+ const near=isCloseUp();
  if(m)place(pin.x,pin.y,m[0],m[1],range/((near?m[2]-m[1]:1-m[1])*gh));
  else place((pin.x+x)/2,pin.y,.5,0,range/gh)
 }
