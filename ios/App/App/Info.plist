@@ -5,7 +5,7 @@
   <key>NSCameraUsageDescription</key>
   <string>Use the camera to line up poses and take photos.</string>
   <key>NSPhotoLibraryUsageDescription</key>
-  <string>Choose a photo to create an outline or use as a camera overlay.</string>
+  <string>Choose a photo to use as a temporary camera overlay.</string>
   <key>NSPhotoLibraryAddUsageDescription</key>
   <string>Save the photos you take to your library.</string>
   <key>CAPACITOR_DEBUG</key>

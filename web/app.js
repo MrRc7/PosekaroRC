@@ -1,7 +1,12 @@
+const escapeText=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function navigation(){
+ const item=(v,i,label=v)=>`<button data-a="tab:${v}" class="${tab===v?'selected':''}" ${tab===v?'aria-current="page"':''}>${icon(i)}${label}</button>`;
+ return `<nav aria-label="Main">${item('Explore','layout-grid')}<button data-a="camera" class="snap" aria-label="Camera">${icon('camera')}<span>Camera</span></button>${item('Favorites','heart')}</nav>`
+}
 const $=q=>document.querySelector(q),app=$('#app'),sheet=$('#sheet');
 const icon=name=>icons[name], photo=p=>images[p.id], find=id=>library.find(p=>p.id===+id);
 let saved=[],tab='Explore',who='All poses',query='',search=false,filters={},draft={},scroll=0,mode='home',mirror=false,current=library[0],deck=library,timeout;
-try{who=localStorage.getItem('posekaro.who')||localStorage.getItem('posefolk.who')||who;if(!['All poses','Women','Men','Kids','Pairs','Groups'].includes(who))who='All poses';saved=JSON.parse(localStorage.getItem('posekaro.saved')||localStorage.getItem('posefolk.saved')||'[]').filter(Number.isSafeInteger)}catch{}
+try{who=localStorage.getItem('posekaro.who')||localStorage.getItem('posefolk.who')||who;if(!['All poses','Women','Men','Kids','Pairs','Groups'].includes(who))who='All poses';saved=JSON.parse(localStorage.getItem('posekaro.saved')||localStorage.getItem('posefolk.saved')||'[]').filter(id=>Number.isSafeInteger(id)&&find(id))}catch{}
 function notify(msg){clearTimeout(timeout);$('#toast').textContent=msg;$('#toast').className='shown';timeout=setTimeout(()=>$('#toast').className='',2200)}
 function button(action,name,label,cls='round',extra=''){return `<button data-a="${action}" aria-label="${label}" title="${label}" class="${cls}" ${extra}>${icon(name)}</button>`}
 function fav(p){let on=saved.includes(p.id);return button('fav:'+p.id,'heart',(on?'Remove from Favorites · ':'Add to Favorites · ')+escapeText(p.title),'fav'+(on?' liked':''),'aria-pressed="'+on+'"')}
@@ -9,10 +14,10 @@ function match(p,f=filters){
  const terms=(p.title+" "+p.type+" "+' '+p.scene+' '+p.style+' '+p.position+' '+p.alt+' '+p.who+' '+({Kids:'child children kid',Men:'male',Women:'female',Pairs:'friends couple',Groups:'group friends family'})[p.who]+' '+(p.position==='Seated'?'sitting sit ':'')+(['Beach','Park','City'].includes(p.scene)?'outdoor':'indoor')).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  return (who==='All poses'||who===p.who)&&Object.entries(f).every(([k,v])=>p[k]===v)&&query.toLowerCase().trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').split(/\s+/).every(t=>terms.split(/[\s,]+/).some(s=>s.startsWith(t)))
 }
-function results(f=filters){if(tab==='Create')return mine();return (tab==='Favorites'?saved.map(find).filter(Boolean):library).filter(p=>match(p,f))}
+function results(f=filters){return (tab==='Favorites'?saved.map(find).filter(Boolean):library).filter(p=>match(p,f))}
 function reset(){filters={};search=false;query='';who='All poses'}
 function home(y=0){
- stop();custom='';mode='home';app.className='shell';creation++;candidate=null;if(tab==='Create'){studio();window.scrollTo(0,y);return}
+ stop();custom='';mode='home';app.className='shell';
  app.innerHTML=`<div class="top"><div class="head">
  ${search?`<label class="search">${icon('search')}<input type="search" id="q" placeholder="Try beach, seated, candid…" aria-label="Search poses"></label><button data-a="search">Cancel</button>`:
  tab==='Explore'?`<div class="brand">${logo}PoseKaro</div>`:`<h1>Favorites</h1>`}
@@ -25,7 +30,6 @@ function home(y=0){
 }
 function grid(){
  const list=results(),empty=tab==='Favorites'&&!saved.length;
- if(!list.length&&tab==='Create'){$('#results').innerHTML='<p class="nothing">Your outlines will appear here.</p>';return}
  if(!list.length){$('#results').innerHTML=`<div class="empty">${icon(empty?'heart':'search')}<h2>${empty?'No favorites yet':'No matching poses'}</h2><p>${empty?'Tap the heart on a pose to keep it here for your next shoot.':'Try another background or a broader search.'}</p><button class="primary" data-a="${empty?'tab:Explore':'reset'}">${empty?'Explore poses':'Clear all filters'}</button></div>`;return}
  const cards=list.map(p=>`<article class="card" style="--tone:${tone(p)}">
   <button class="open" data-a="open:${p.id}"><img src="${photo(p)}" alt="${escapeText(p.alt)}"><span class="cap"><b>${escapeText(p.title)}</b><small>${p.scene} · ${p.style}</small></span></button>${fav(p)}</article>`);
@@ -52,8 +56,8 @@ function detail(){
  app.innerHTML=`<div class="bar between">${button('home','arrow-left','Back to gallery')}${poseNav()}${fav(p)}</div>
  <div class="picture" style="background:${tone(p)}"><img src="${photo(p)}" class="${mirror?'flip':''}" alt="${escapeText(p.alt)}">
  <div class="float row">${button('mirror','flip-horizontal-2','Mirror pose','round glass '+(mirror?'on':''))}</div></div>
- <section class="copy"><h1>${escapeText(p.title)}</h1><p class="meta">${p.created?"Personal outline":p.scene+" · "+p.style+" · "+p.position}</p>
- <div class="actions"><button class="pill" data-a="present">${icon('expand')} Full screen</button><button class="primary" data-a="camera">${icon('camera')} Try pose</button></div>${p.created?'<button class="removePose" data-a="deletePose">Delete pose</button>':''}</section>`;
+ <section class="copy"><h1>${escapeText(p.title)}</h1><p class="meta">${p.scene+" · "+p.style+" · "+p.position}</p>
+ <div class="actions"><button class="pill" data-a="present">${icon('expand')} Full screen</button><button class="primary" data-a="camera">${icon('camera')} Try pose</button></div></section>`;
  swipe($('.picture'));window.scrollTo(0,0)
 }
 function present(){
@@ -72,9 +76,6 @@ document.addEventListener('click',e=>{
  const btn=e.target.closest('button[data-a]');if(!btn)return;
  const [a,v,z]=btn.dataset.a.split(':');
  switch(a){
- case 'newPose':uploadPhoto();break;
- case 'savePose':savePose();break;
- case 'deletePose':deletePose();break;
  case 'tab':tab=v;reset();home();break;
  case 'search':search=!search;query='';home();$('#q')?.focus();break;
  case 'who':who=v;try{localStorage.setItem('posekaro.who',who)}catch{}home();break;
@@ -248,8 +249,8 @@ function pickFile(){
 }
 
 function chooseSheet(group='Current'){
- const groups=deck.length===library.length?['All','Favorites','My poses','Women','Men','Kids','Pairs','Groups']:['Current','All','Favorites','My poses','Women','Men','Kids','Pairs','Groups'];if(!groups.includes(group))group='All';
- const list=group==='My poses'?mine():group==='Current'?deck:group==='Favorites'?saved.map(find).filter(Boolean):group==='All'?library:library.filter(p=>p.who===group);
+ const groups=deck.length===library.length?['All','Favorites','Women','Men','Kids','Pairs','Groups']:['Current','All','Favorites','Women','Men','Kids','Pairs','Groups'];if(!groups.includes(group))group='All';
+ const list=group==='Current'?deck:group==='Favorites'?saved.map(find).filter(Boolean):group==='All'?library:library.filter(p=>p.who===group);
  endAlign();tune(false);cancelTimer();
  sheet.innerHTML=`<div class="between"><h2>Guides</h2>${button('close','x','Close')}</div><div class="types"><button data-a="normal">${icon("camera")} Normal</button><button data-a="import">${icon("image-plus")} Photo overlay</button></div><div class="rail">${groups.map(k=>`<button class="chip ${k===group?'on':''}" data-a="pickgroup:${k}">${k}</button>`).join('')}</div>
  <div class="picks">${list.map(p=>`<button aria-pressed="${current===p&&guideType==='Pose'}" data-a="pick:${p.id}" style="background:${tone(p)}"><img src="${photo(p)}" alt="">${escapeText(p.title)}</button>`).join('')||'<p>No poses here yet.</p>'}</div>`;
@@ -304,7 +305,7 @@ async function detector(){
  if(!detectorPromise)detectorPromise=(async()=>{
  const {PoseLandmarker}=await import('./vision.js');
  const path=f=>new URL(f,location.href).href;
- return PoseLandmarker.createFromOptions({wasmLoaderPath:path('vision_wasm_internal.js'),wasmBinaryPath:path('vision_wasm_internal.wasm')},{baseOptions:{modelAssetPath:path('pose.task'),delegate:'CPU'},runningMode:'IMAGE',numPoses:1,outputSegmentationMasks:true,minPoseDetectionConfidence:.44,minPosePresenceConfidence:.44})
+ return PoseLandmarker.createFromOptions({wasmLoaderPath:path('vision_wasm_internal.js'),wasmBinaryPath:path('vision_wasm_internal.wasm')},{baseOptions:{modelAssetPath:path('pose.task'),delegate:'CPU'},runningMode:'IMAGE',numPoses:1,minPoseDetectionConfidence:.44,minPosePresenceConfidence:.44})
  })().catch(e=>{detectorPromise=null;throw e});
  return detectorPromise
 }
@@ -403,5 +404,5 @@ async function savePhoto(captured){
 document.addEventListener('visibilitychange',()=>{if(mode==='camera'){if(document.hidden)stop();else start()}});
 window.addEventListener('pagehide',stop);
 window.addEventListener('pageshow',e=>{if(e.persisted&&mode==='camera')start()});
-home();restorePoses();
+home();
 if(!window.Capacitor?.isNativePlatform?.()&&'serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&!window.PoseKaroAndroid)navigator.serviceWorker.register('./sw.js').catch(()=>{});

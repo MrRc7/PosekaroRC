@@ -1,20 +1,17 @@
 # PoseKaro
 
-PoseKaro is a mobile pose library and camera guide. It includes 63 built-in references, on-device outline creation and a private Favorites collection.
+PoseKaro is a mobile pose library and camera guide. It includes 63 built-in references and a private Favorites collection.
 
 ## Use the app
 
-1. Open **Create**, choose a photo of one clearly visible person and check the transparent outline. Name it and tap **Save pose**. It appears in **My poses** and **Explore**.
-2. Tap the heart on any built-in or personal guide to add it to **Favorites**. Open a personal guide to delete it.
-3. Tap **Try pose** to use an outline. **Fit guide** estimates the position and scale from one frame. Drag, pinch or twist to adjust. For difficult shots, open the sliders and choose **Fit manually**. Use **Lock** to prevent accidental movement.
-4. The **Camera** tab opens a plain viewfinder. **Poses** lets you switch to a guide, Favorites or a temporary photo overlay.
-5. Tap the shutter, then open the thumbnail to save the photo. The guide and grid stay out of the exported image. Unsaved shots are kept in session memory.
+1. Tap the heart on a pose to add it to **Favorites**. Tap it again to remove it.
+2. Tap **Try pose** to use an outline. **Fit guide** estimates the position and scale from one frame. Drag, pinch or twist to adjust. For difficult shots, open the sliders and choose **Fit manually**. Use **Lock** to prevent accidental movement.
+3. The **Camera** tab opens a plain viewfinder. **Poses** lets you switch to a guide, Favorites or a temporary photo overlay.
+4. Tap the shutter, then open the thumbnail to save the photo. The guide and grid stay out of the exported image. Unsaved shots are kept in session memory.
 
 ## Privacy and limits
 
-The app processes images locally using the bundled MediaPipe Pose Landmarker Lite model. **Create** extracts one person's outline and high-contrast interior edges. Photos with clutter, overlapping limbs or low contrast may produce gaps or extra lines. Group photos can select the wrong subject. Automatic fit does not continuously track movement.
-
-Personal guides are stored in IndexedDB as transparent PNGs with a title and optional fit coordinates. The original upload is discarded. Favorites are stored locally. Clearing app or site data deletes these records. There is no account sync between devices, browsers or installs.
+Fit guide uses the bundled MediaPipe Pose Landmarker Lite model on the device. It estimates alignment once per tap. Imported photo overlays are temporary. Favorites are stored locally. There is no account sync between devices, browsers or installs.
 
 ## Run the web app and tests
 
@@ -26,8 +23,6 @@ npm run build
 npm test
 python -m http.server 8080 --bind 127.0.0.1 --directory web
 ```
-
-Set the environment variable `POSE_TEST_IMAGE` to a local single-person photo to also test extraction, persistence, offline reload, camera and deletion. Test photos are not included here.
 
 ## iOS
 
@@ -59,7 +54,7 @@ The script generates a local preview key and writes `../outputs/PoseKaro.apk`. T
 
 ## Project structure
 
-* **web** contains the shared UI, the camera in app.js, local creation and storage in create.js and the image pipeline in outline.js.
+* **web** contains the shared UI, the camera and Favorites in app.js, and the built-in guides.
 * **web/poses.js** stores metadata. Keep its IDs aligned with images in media.js and fit coordinates in app.js.
 * **web/NOTICES.txt** contains third-party notices for the bundled assets and model runtime.
 * **scripts/cache.js** refreshes the offline cache version after changes.

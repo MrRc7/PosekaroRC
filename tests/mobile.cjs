@@ -12,35 +12,26 @@ server.listen(0,'127.0.0.1',async()=>{
  const pg=await ctx.newPage();pg.setDefaultTimeout(6000);const errs=[];
  pg.on('console',m=>{if(process.env.DEBUG_MODEL)console.log(m.text().slice(0,500))});pg.on('pageerror',e=>{errs.push(e);console.error(e)});
  const clk=a=>pg.locator('[data-a="'+a+'"]:visible').first().click(),snap=async name=>{if(process.env.SCREENSHOTS)await pg.screenshot({path:process.env.SCREENSHOTS+'/'+name+'.png'})};
- const upload=async f=>{const [fc]=await Promise.all([pg.waitForEvent('filechooser'),clk('newPose')]);await fc.setFiles(f);await pg.waitForSelector('#poseName,.progress button',{timeout:24000})};
  await pg.goto('http://127.0.0.1:'+server.address().port+'/');await pg.evaluate(()=>document.fonts.ready);await snap('gallery');
  assert.equal(await pg.locator('article').count(),63);
  await clk('fav:0');await clk('tab:Favorites');assert.equal(await pg.locator('article').count(),1);
- await clk('tab:Create');await snap('create');await upload('web/icon-192.png');
- const msg=await pg.locator('.progress p').textContent();assert.match(msg,/No person|too small/);
- console.log('Gallery, favorites and no-person handling passed');
- if(process.env.POSE_TEST_IMAGE){
-  await upload(process.env.POSE_TEST_IMAGE);await snap('draft');
-  if(!await pg.locator('#poseName').count())throw Error(await pg.locator('.progress p').textContent());
-  const name='My <pose> & "friends"';
-  await pg.fill('#poseName',name);await clk('savePose');await pg.waitForSelector('.detail');
-  assert.equal(await pg.locator('.copy h1').textContent(),name);
-  const id=await pg.evaluate(()=>current.id);await clk('fav:'+id);await clk('home');await snap('mine');
-  await pg.waitForFunction(()=>!!navigator.serviceWorker.controller);
-  await ctx.setOffline(true);await pg.reload();await pg.waitForSelector('[data-a="open:'+id+'"]');
-  await clk('tab:Favorites');assert.equal(await pg.locator('article').count(),2);await snap('favorites');
-  await clk('open:'+id);await clk('camera');await pg.waitForSelector('.shutter:enabled');await snap('camera');
-  await clk('picker');await clk('pickgroup:My poses');await clk('pick:'+id);await clk('take');await clk('recent');await clk('back');await clk('back');
-  pg.once('dialog',d=>d.accept());await clk('deletePose');await pg.waitForSelector('.shell');
-  assert.equal(await pg.locator('article').count(),1);await pg.reload();await pg.waitForSelector('article');
-  assert.equal(await pg.evaluate(async()=>(await poseStore()).length),0);
-  console.log('Photo to outline, safe titles, persistent favorites, offline restore, camera, capture and delete passed')
- }
+ assert.deepEqual((await pg.locator('nav button').allTextContents()).map(t=>t.trim()),['Explore','Camera','Favorites']);
+ await pg.waitForFunction(()=>!!navigator.serviceWorker.controller);
+ await pg.evaluate(()=>localStorage.setItem('posekaro.saved','[0,1700000000000]'));
+ await ctx.setOffline(true);await pg.reload();await clk('tab:Favorites');
+ assert.equal(await pg.locator('article').count(),1);
+ await clk('open:0');await clk('camera');await pg.waitForSelector('.shutter:enabled');
+ await clk('picker');assert.equal(await pg.locator('[data-a="pickgroup:My poses"]').count(),0);
+ await clk('pickgroup:Favorites');await clk('pick:0');await clk('take');await clk('recent');
+ await clk('back');await clk('picker');
+ const [chooser]=await Promise.all([pg.waitForEvent('filechooser'),clk('import')]);
+ await chooser.setFiles('web/icon-192.png');await pg.waitForSelector('.guide.imported:visible');
+ await clk('back');await clk('home');await clk('fav:0');await pg.waitForSelector('.empty');
+ console.log('Built-in library, offline Favorites, camera, capture and temporary overlay passed');
  for(const [width,height] of [[320,568],[844,390],[768,1024],[1280,720]]){
-  await pg.setViewportSize({width,height});await clk('tab:Create');await snap('create'+width);
+  await pg.setViewportSize({width,height});await clk('tab:Favorites');await snap('favorites'+width);
   assert(await pg.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await clk('tab:Explore')
  }
  assert(!errs.length)
  }catch(error){console.error(error);process.exitCode=1}finally{if(b)await b.close();server.close()}
 });
-
