@@ -1,0 +1,6 @@
+{
+  "appId":"app.posekaro.guide",
+  "appName":"PoseKaro",
+  "webDir":"web",
+  "ios":{"contentInset":"never","scrollEnabled":true,"allowsLinkPreview":false}
+}
