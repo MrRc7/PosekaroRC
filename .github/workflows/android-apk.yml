@@ -46,13 +46,14 @@ jobs:
         shell: pwsh
         run: ./android/build.ps1
 
+      - name: Find APK
+        shell: pwsh
+        run: |
+          Get-ChildItem -Path . -Filter *.apk -Recurse | Select-Object FullName
+
       - name: Upload APK
-  uses: actions/upload-artifact@v4
-  with:
-    name: PoseKaro-RC-APK
-    path: |
-      outputs/**/*.apk
-      android/**/*.apk
-      **/PoseKaro.apk
-    if-no-files-found: error
-          
+        uses: actions/upload-artifact@v4
+        with:
+          name: PoseKaro-RC-APK
+          path: '**/*.apk'
+          if-no-files-found: error
