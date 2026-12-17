@@ -41,21 +41,19 @@ jobs:
 
       - name: Build web app
         run: npm run build
-- name: Build Android APK
-  shell: pwsh
-  run: |
-    ./android/build.ps1
+
+      - name: Build Android APK
+        shell: pwsh
+        run: ./android/build.ps1
 
       - name: Find APK
         shell: pwsh
         run: |
           Get-ChildItem -Path . -Filter *.apk -Recurse | Select-Object FullName
 
-      
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: PoseKaro-RC-APK
           path: outputs/PoseKaro.apk
           if-no-files-found: error
-
