@@ -15,13 +15,26 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 21
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Install Android build files
+        shell: pwsh
+        run: |
+          Invoke-WebRequest "https://dl.google.com/dl/android/maven2/com/android/tools/build/aapt2/8.5.2-11315950/aapt2-8.5.2-11315950-windows.jar" -OutFile aapt.jar
+          Invoke-WebRequest "https://dl.google.com/dl/android/maven2/com/android/tools/build/apksig/8.5.2/apksig-8.5.2.jar" -OutFile sign.jar
+          Invoke-WebRequest "https://storage.googleapis.com/r8-releases/raw/8.5.35/r8.jar" -OutFile r8.jar
+          Invoke-WebRequest "https://repo.maven.apache.org/maven2/org/robolectric/android-all/14-robolectric-10818077/android-all-14-robolectric-10818077.jar" -OutFile android.jar
 
       - name: Install dependencies
         run: npm ci
