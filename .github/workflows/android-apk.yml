@@ -47,8 +47,12 @@ jobs:
         run: ./android/build.ps1
 
       - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: PoseKaro-RC-APK
-          path: outputs/PoseKaro.apk
+  uses: actions/upload-artifact@v4
+  with:
+    name: PoseKaro-RC-APK
+    path: |
+      outputs/**/*.apk
+      android/**/*.apk
+      **/PoseKaro.apk
+    if-no-files-found: error
           
